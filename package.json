@@ -1,0 +1,14 @@
+{
+  "name": "branch-impact",
+  "version": "0.1.0",
+  "description": "Prototype: which frontend calls does a backend route change break?",
+  "bin": {
+    "branch-impact": "impact.js"
+  },
+  "scripts": {
+    "test": "node verify.js"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.29.19"
+  }
+}
