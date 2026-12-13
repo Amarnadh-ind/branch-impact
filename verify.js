@@ -30,5 +30,27 @@ for (const [name, dir] of Object.entries(dirs)) {
   check(`${name} broken endpoints after renaming favorite`, new Set(b.map(x => x.method)).size, 2);
   console.log(b.map(x => `        ${x.method} called at ${x.file}:${x.line}`).join('\n'));
 }
+
+// Apps the first version was NOT written against. Expected = distinct backend endpoints the frontend calls, counted by hand.
+const others = [
+  { name: 'ProShop (first version linked 1)', repo: 'bradtraversy/proshop_mern', commit: '1d20b5b', front: 'frontend/src', back: 'backend', want: 23,
+    file: 'backend/routes/orderRoutes.js', from: "'/:id/pay'", to: "'/:id/paid'" },
+  { name: 'DevConnector (first version linked 0)', repo: 'bradtraversy/devconnector_2.0', commit: '0da5372', front: 'client/src', back: '.', want: 21,
+    file: 'routes/api/posts.js', from: "'/like/:id'", to: "'/love/:id'" },
+  { name: 'Memories (unseen when run)', repo: 'adrianhajdin/project_mern_memories', commit: '9c2c416', front: 'client/src', back: 'server', want: 5,
+    file: 'server/routes/posts.js', from: "'/:id/likePost'", to: "'/:id/like'" },
+];
+for (const o of others) {
+  const dir = path.join(work, o.repo.split('/')[1]);
+  run('git', ['clone', '-q', `https://github.com/${o.repo}`, dir]);
+  run('git', ['checkout', '-q', o.commit], dir);
+  const go = extra => JSON.parse(run('node', [path.join(__dirname, 'impact.js'), path.join(dir, o.front), path.join(dir, o.back), '--json', ...extra]));
+  check(`${o.name} endpoints linked`, new Set(go([]).links.filter(l => l.link).map(l => `${l.method} ${l.link.route.full}`)).size, o.want);
+  const f = path.join(dir, o.file);
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').split(o.from).join(o.to));
+  const b = go(['--base', 'HEAD']).breaks;
+  check(`${o.name} broken endpoints after a rename`, new Set(b.map(x => x.link.route.full)).size, 1);
+  console.log(b.map(x => `        ${x.method} called at ${x.file}:${x.line}`).join('\n'));
+}
 fs.rmSync(work, { recursive: true, force: true });
 process.exit(ok ? 0 : 1);
